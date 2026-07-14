@@ -1,0 +1,52 @@
+name: Build PokéPilot APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Décompresser le projet Flutter
+        run: |
+          unzip -q pokepilot_ai_build_ready.zip
+          ls -la pokepilot_ai
+
+      - name: Installer Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Installer Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Installer les dépendances
+        working-directory: pokepilot_ai
+        run: flutter pub get
+
+      - name: Analyser le projet
+        working-directory: pokepilot_ai
+        run: flutter analyze
+
+      - name: Lancer les tests
+        working-directory: pokepilot_ai
+        run: flutter test
+
+      - name: Compiler l'APK release
+        working-directory: pokepilot_ai
+        run: flutter build apk --release
+
+      - name: Publier l'APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Pokepilot-Android-APK
+          path: pokepilot_ai/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
