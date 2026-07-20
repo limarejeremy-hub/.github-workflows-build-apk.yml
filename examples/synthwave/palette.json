@@ -1,0 +1,14 @@
+{
+  "colors": {
+    "font": "#00E6FF",
+    "font_shadow": "#1A0033",
+    "bar": "#FF1E0040",
+    "indicator": "#FF00E6FF",
+    "notice_font": "#FFFF3C8C",
+    "notice_glow": "#00E6FF",
+    "date": "#FF3C8C",
+    "notify_bg": "#642D0A50",
+    "notify_border": "#4000E6FF",
+    "notify_font": "#00E6FF"
+  }
+}

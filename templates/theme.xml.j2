@@ -1,0 +1,75 @@
+{#
+  CTM / native PS Vita theme.xml template.
+
+  Structure mirrors real, installed custom themes (format-ver="01.00"),
+  not an invented schema. Optional blocks (icons, BGM) are only emitted
+  when the corresponding asset was actually supplied by the edition -
+  this engine never references a file it did not receive.
+#}
+<?xml version="1.0" encoding="utf-8"?>
+
+<theme format-ver="01.00" package="0">
+	<HomeProperty>
+		<m_bgParam>
+{% for slot in range(1, 11) %}
+			<BackgroundParam> <!-- {{ slot }} -->
+				<m_imageFilePath>{{ home_background }}</m_imageFilePath>
+				<m_thumbnailFilePath>{{ home_background_thumbnail }}</m_thumbnailFilePath>
+				<m_waveType>{{ wave_type }}</m_waveType>
+				<m_fontColor>{{ colors.font }}</m_fontColor>
+				<m_fontShadow>{{ font_shadow }}</m_fontShadow>
+			</BackgroundParam>
+{% endfor %}
+		</m_bgParam>
+{% if bgm %}
+		<m_bgmFilePath>{{ bgm }}</m_bgmFilePath>
+{% endif %}
+{% for key, icon_path in icons.items() %}
+		<m_{{ key }}> <m_iconFilePath>{{ icon_path }}</m_iconFilePath> </m_{{ key }}>
+{% endfor %}
+{% if base_page %}
+		<m_basePageFilePath>{{ base_page }}</m_basePageFilePath>
+{% endif %}
+{% if current_page %}
+		<m_curPageFilePath>{{ current_page }}</m_curPageFilePath>
+{% endif %}
+	</HomeProperty>
+	<InfomationBarProperty>
+		<m_barColor>{{ colors.bar }}</m_barColor>
+		<m_indicatorColor>{{ colors.indicator }}</m_indicatorColor>
+		<m_noticeFontColor>{{ colors.notice_font }}</m_noticeFontColor>
+		<m_noticeGlowColor>{{ colors.notice_glow }}</m_noticeGlowColor>
+		<m_noNoticeFilePath>{{ notice_icon }}</m_noNoticeFilePath>
+		<m_newNoticeFilePath>{{ notice_icon }}</m_newNoticeFilePath>
+	</InfomationBarProperty>
+	<InfomationProperty>
+		<m_provider>
+			<m_default>{{ author }}</m_default>
+			<m_param>
+{% for lang in languages %}
+				<m_{{ lang }}>{{ author }}</m_{{ lang }}>
+{% endfor %}
+			</m_param>
+		</m_provider>
+		<m_contentVer>{{ version }}</m_contentVer>
+		<m_title>
+			<m_default>{{ name }}</m_default>
+			<m_param>
+{% for lang in languages %}
+				<m_{{ lang }}>{{ name }}</m_{{ lang }}>
+{% endfor %}
+			</m_param>
+		</m_title>
+		<m_homePreviewFilePath>{{ preview_home }}</m_homePreviewFilePath>
+		<m_startPreviewFilePath>{{ preview_start }}</m_startPreviewFilePath>
+		<m_packageImageFilePath>{{ preview_package }}</m_packageImageFilePath>
+	</InfomationProperty>
+	<StartScreenProperty>
+		<m_dateColor>{{ colors.date }}</m_dateColor>
+		<m_dateLayout>{{ date_layout }}</m_dateLayout>
+		<m_filePath>{{ start_screen }}</m_filePath>
+		<m_notifyBgColor>{{ colors.notify_bg }}</m_notifyBgColor>
+		<m_notifyBorderColor>{{ colors.notify_border }}</m_notifyBorderColor>
+		<m_notifyFontColor>{{ colors.notify_font }}</m_notifyFontColor>
+	</StartScreenProperty>
+</theme>
