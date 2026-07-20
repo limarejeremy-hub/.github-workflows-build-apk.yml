@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PIL import Image, PngImagePlugin
+from PIL import Image
 
 
 def optimize_png(src: Path, dst: Path) -> None:
@@ -21,12 +21,21 @@ def optimize_png(src: Path, dst: Path) -> None:
     """
     with Image.open(src) as im:
         im.load()
-        # Dropping the palette/exif/text info intentionally: only pixels
-        # matter for a theme asset, and stripped metadata is smaller.
-        clean = Image.frombytes(im.mode, im.size, im.tobytes())
-        info = PngImagePlugin.PngInfo()
+        # im.copy() preserves pixel data *and* the palette table for indexed
+        # ("P" mode) images -- Image.frombytes(im.mode, im.size, im.tobytes())
+        # does not, since raw palette-mode bytes are indices, not colours, and
+        # silently produced a black image for any indexed PNG. Only the
+        # incidental metadata (EXIF, text chunks, timestamps) is dropped;
+        # transparency/gamma/ICC data that affects how the image actually
+        # renders is kept.
+        clean = im.copy()
+        clean.info = {
+            key: value
+            for key, value in im.info.items()
+            if key in ("transparency", "gamma", "dpi", "icc_profile")
+        }
         dst.parent.mkdir(parents=True, exist_ok=True)
-        clean.save(dst, format="PNG", optimize=True, compress_level=9, pnginfo=info)
+        clean.save(dst, format="PNG", optimize=True, compress_level=9)
 
 
 def optimize_directory(src_dir: Path, dst_dir: Path) -> list[Path]:

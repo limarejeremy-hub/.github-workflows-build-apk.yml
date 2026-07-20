@@ -29,8 +29,8 @@ build fails with a clear validation error instead of guessing.
 ## Installation
 
 ```bash
-git clone https://github.com/limarejeremy-hub/limare-theme-engine
-cd limare-theme-engine
+git clone https://github.com/limarejeremy-hub/.github-workflows-build-apk.yml
+cd .github-workflows-build-apk.yml
 pip install -e ".[dev]"
 ```
 

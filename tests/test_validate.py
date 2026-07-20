@@ -92,6 +92,48 @@ def test_missing_required_role(tmp_path):
     assert any("notice_icon" in i.message for i in report.errors)
 
 
+def test_optional_file_declared_but_missing_is_not_an_error(tmp_path):
+    edition = make_edition(tmp_path / "edition")
+    manifest = json.loads((edition / "manifest.json").read_text())
+    manifest["files"].append(
+        {"path": "assets/icon_music.png", "role": "icon_music", "required": False}
+    )
+    (edition / "manifest.json").write_text(json.dumps(manifest))
+
+    report = validate_edition(edition)
+    assert report.is_valid, report
+
+
+def test_optional_file_declared_and_present_is_still_validated(tmp_path):
+    edition = make_edition(tmp_path / "edition")
+    manifest = json.loads((edition / "manifest.json").read_text())
+    manifest["files"].append(
+        {"path": "assets/icon_music.png", "role": "icon_music", "required": False}
+    )
+    (edition / "manifest.json").write_text(json.dumps(manifest))
+    (edition / "assets" / "icon_music.png").write_bytes(b"not a real png")
+
+    report = validate_edition(edition)
+    assert not report.is_valid
+    assert any("icon_music" in i.message for i in report.errors)
+
+
+def test_required_role_cannot_be_opted_out_via_manifest(tmp_path):
+    # notice_icon is one of the innately-required CTM roles; marking it
+    # required: false in manifest.json only makes the *file* optional, it
+    # doesn't remove the role from what theme.xml generation needs.
+    files = [dict(f) for f in MANIFEST_FILES]
+    for entry in files:
+        if entry["role"] == "notice_icon":
+            entry["required"] = False
+    edition = make_edition(tmp_path / "edition", manifest_files=files)
+    (edition / "assets" / "notice_icon.png").unlink()
+
+    report = validate_edition(edition)
+    assert not report.is_valid
+    assert any("notice_icon" in i.message for i in report.errors)
+
+
 def test_bad_version_format_warns(tmp_path):
     edition = make_edition(tmp_path / "edition")
     config = json.loads((edition / "config.json").read_text())

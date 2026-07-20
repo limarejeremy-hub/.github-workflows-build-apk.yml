@@ -13,7 +13,7 @@ from pathlib import Path
 from .optimize import optimize_directory
 from .package import assemble_theme_tree, safe_theme_dirname, zip_theme_tree
 from .palette import Palette
-from .validate import EditionValidationError, validate_edition, validate_manifest_files
+from .validate import EditionValidationError, validate_edition
 from .xml_generator import render_theme_xml
 
 
@@ -57,13 +57,8 @@ def build_edition(
         raise BuildError(f"Edition failed validation:\n{details}")
 
     config = json.loads((edition_path / "config.json").read_text(encoding="utf-8"))
-    manifest = json.loads((edition_path / "manifest.json").read_text(encoding="utf-8"))
     palette = Palette.from_file(edition_path / "palette.json")
-
-    # Re-run manifest resolution to get the role -> file-entry mapping
-    # (validate_edition() already proved this is error-free).
-    inner_report = report.__class__(edition_path=edition_path)
-    files_by_role = validate_manifest_files(manifest, edition_path, inner_report)
+    files_by_role = report.files_by_role
 
     theme_xml = render_theme_xml(config, palette, files_by_role, template_dir=template_dir)
 

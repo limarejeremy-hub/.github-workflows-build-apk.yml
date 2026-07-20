@@ -65,6 +65,10 @@ class ValidationIssue:
 class ValidationReport:
     edition_path: Path
     issues: list[ValidationIssue] = field(default_factory=list)
+    # Populated by validate_edition() from manifest.json: role -> resolved
+    # file entry. Downstream stages (build.py) reuse this instead of
+    # re-parsing and re-validating every asset a second time.
+    files_by_role: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     def error(self, message: str) -> None:
         self.issues.append(ValidationIssue("error", message))
@@ -164,6 +168,13 @@ def validate_manifest_files(
 
         asset_path = edition_path / rel_path
         required = entry.get("required", True)
+
+        if not required and not asset_path.is_file():
+            # Declared but intentionally not supplied yet (e.g. an icon
+            # override the artist hasn't drawn) -- not an error, and it
+            # doesn't become part of the theme.
+            continue
+
         dims = _check_png(asset_path, report, context=f"asset '{role}'")
 
         expected = None
@@ -222,7 +233,7 @@ def validate_edition(edition_path: Path) -> ValidationReport:
 
     manifest = _load_json(edition_path / "manifest.json", report)
     if manifest is not None:
-        validate_manifest_files(manifest, edition_path, report)
+        report.files_by_role = validate_manifest_files(manifest, edition_path, report)
 
     palette_path = edition_path / "palette.json"
     if palette_path.is_file():

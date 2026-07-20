@@ -48,9 +48,19 @@ Declares every file you're supplying and the CTM **role** it fills:
 }
 ```
 
-Each entry may optionally set `width` and `height` to have the validator
-enforce an exact pixel size (must supply both, or neither). See
-[Assets](assets.md) for the full role list, defaults, and which
+Each entry may optionally set:
+
+- `width` / `height` — have the validator enforce an exact pixel size for
+  that file (must supply both, or neither).
+- `required` (default `true`) — set to `false` to declare a role without
+  supplying the file yet (e.g. an icon override you haven't drawn). A
+  missing optional file is skipped silently and simply won't appear in
+  the generated `theme.xml`; if you do supply the file, it's still fully
+  validated. Note this can't be used to opt out of the seven innately
+  required CTM roles (`home_background`, `start_screen`, ...) — those are
+  required by the format itself, not by this flag.
+
+See [Assets](assets.md) for the full role list, defaults, and which
 dimensions are actually sourced vs. left up to you.
 
 ## palette.json

@@ -1,6 +1,6 @@
 site_name: limare-theme-engine
 site_description: Build PS Vita Custom Themes Manager (CTM) themes from your own assets.
-repo_url: https://github.com/limarejeremy-hub/limare-theme-engine
+repo_url: https://github.com/limarejeremy-hub/.github-workflows-build-apk.yml
 docs_dir: docs
 
 theme:

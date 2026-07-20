@@ -29,8 +29,8 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/limarejeremy-hub/limare-theme-engine"
-Documentation = "https://github.com/limarejeremy-hub/limare-theme-engine/tree/main/docs"
+Homepage = "https://github.com/limarejeremy-hub/.github-workflows-build-apk.yml"
+Documentation = "https://github.com/limarejeremy-hub/.github-workflows-build-apk.yml/tree/main/docs"
 
 [project.optional-dependencies]
 dev = [
@@ -45,6 +45,9 @@ limare-theme = "limare_theme_engine.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+limare_theme_engine = ["py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
