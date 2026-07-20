@@ -1,0 +1,102 @@
+from __future__ import annotations
+
+import json
+
+from conftest import MANIFEST_FILES, make_edition
+
+from limare_theme_engine.validate import validate_edition
+
+
+def test_valid_edition_has_no_errors(valid_edition):
+    report = validate_edition(valid_edition)
+    assert report.is_valid, report
+
+
+def test_missing_edition_dir(tmp_path):
+    report = validate_edition(tmp_path / "does-not-exist")
+    assert not report.is_valid
+
+
+def test_missing_required_file(tmp_path):
+    edition = make_edition(tmp_path / "edition")
+    (edition / "palette.json").unlink()
+    report = validate_edition(edition)
+    assert not report.is_valid
+    assert any("palette.json" in i.message for i in report.errors)
+
+
+def test_missing_config_key(tmp_path):
+    edition = make_edition(tmp_path / "edition")
+    config = json.loads((edition / "config.json").read_text())
+    del config["author"]
+    (edition / "config.json").write_text(json.dumps(config))
+    report = validate_edition(edition)
+    assert not report.is_valid
+    assert any("author" in i.message for i in report.errors)
+
+
+def test_wrong_dimensions_fail(tmp_path):
+    # home_background has no per-file override, so it falls back to the
+    # sourced ROLE_DEFAULTS expectation of 960x544 -- writing a 100x100
+    # image after the fact should trip that check.
+    edition = make_edition(tmp_path / "edition")
+    from PIL import Image
+
+    Image.new("RGB", (100, 100), (1, 2, 3)).save(edition / "assets" / "home_background.png")
+    report = validate_edition(edition)
+    assert not report.is_valid
+    assert any("home_background" in i.message and "100x100" in i.message for i in report.errors)
+
+
+def test_explicit_manifest_dimensions_are_enforced(tmp_path):
+    files = [dict(f) for f in MANIFEST_FILES]
+    for entry in files:
+        if entry["role"] == "home_background_thumbnail":
+            entry["width"] = 300
+            entry["height"] = 300
+    edition = make_edition(tmp_path / "edition", manifest_files=files)
+    # thumbnail was generated at the declared 300x300, so this must pass
+    report = validate_edition(edition)
+    assert report.is_valid, report
+
+    # now shrink the actual file so it no longer matches the manifest's
+    # declared expectation
+    from PIL import Image
+
+    Image.new("RGB", (10, 10), (1, 2, 3)).save(
+        edition / "assets" / "home_background_thumb.png"
+    )
+    report = validate_edition(edition)
+    assert not report.is_valid
+
+
+def test_corrupted_png_detected(tmp_path):
+    edition = make_edition(tmp_path / "edition")
+    (edition / "assets" / "home_background.png").write_bytes(b"\x89PNG\r\n\x1a\nnotarealpng")
+    report = validate_edition(edition)
+    assert not report.is_valid
+
+
+def test_bad_json_detected(tmp_path):
+    edition = make_edition(tmp_path / "edition")
+    (edition / "manifest.json").write_text("{not valid json", encoding="utf-8")
+    report = validate_edition(edition)
+    assert not report.is_valid
+
+
+def test_missing_required_role(tmp_path):
+    files = [f for f in MANIFEST_FILES if f["role"] != "notice_icon"]
+    edition = make_edition(tmp_path / "edition", manifest_files=files)
+    report = validate_edition(edition)
+    assert not report.is_valid
+    assert any("notice_icon" in i.message for i in report.errors)
+
+
+def test_bad_version_format_warns(tmp_path):
+    edition = make_edition(tmp_path / "edition")
+    config = json.loads((edition / "config.json").read_text())
+    config["version"] = "1.0"
+    (edition / "config.json").write_text(json.dumps(config))
+    report = validate_edition(edition)
+    assert report.is_valid
+    assert any("version" in i.message for i in report.warnings)

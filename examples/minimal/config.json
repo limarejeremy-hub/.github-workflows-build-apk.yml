@@ -1,0 +1,9 @@
+{
+  "name": "Limare Minimal",
+  "version": "01.00",
+  "author": "limare-theme-engine",
+  "description": "A neutral, flat grey example theme demonstrating the minimum required assets.",
+  "wave_type": 0,
+  "date_layout": 0,
+  "font_shadow": false
+}

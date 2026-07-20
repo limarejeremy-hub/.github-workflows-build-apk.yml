@@ -1,0 +1,11 @@
+{
+  "files": [
+    {"path": "assets/home_background.png", "role": "home_background"},
+    {"path": "assets/home_background_thumb.png", "role": "home_background_thumbnail"},
+    {"path": "assets/start_screen.png", "role": "start_screen"},
+    {"path": "assets/notice_icon.png", "role": "notice_icon"},
+    {"path": "assets/preview_home.png", "role": "preview_home"},
+    {"path": "assets/preview_start.png", "role": "preview_start"},
+    {"path": "assets/preview_package.png", "role": "preview_package"}
+  ]
+}
