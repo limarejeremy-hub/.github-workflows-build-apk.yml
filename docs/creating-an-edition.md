@@ -119,9 +119,11 @@ limare-theme validate "My Theme"
 ```
 
 Fix every `[ERROR]` line before building — `limare-theme build` refuses to
-run on an edition that fails validation. `[WARNING]` lines (e.g. an
-unconventional `version` string, or a missing `preview.png`) don't block
-the build but are worth a look.
+run on an edition that fails validation. This includes an incorrectly
+formatted `version` (must be `xx.xx`, e.g. `"01.00"`): a real install
+failure on hardware (CTM error C2-17052-5) was traced back to exactly
+this, so it's a hard error, not just a warning. `[WARNING]` lines (e.g. a
+missing `preview.png`) don't block the build but are worth a look.
 
 ## Next
 

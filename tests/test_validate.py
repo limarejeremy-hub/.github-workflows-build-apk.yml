@@ -151,11 +151,23 @@ def test_required_role_cannot_be_opted_out_via_manifest(tmp_path):
     assert any("notice_icon" in i.message for i in report.errors)
 
 
-def test_bad_version_format_warns(tmp_path):
+def test_bad_version_format_is_a_blocking_error(tmp_path):
+    # Regression test: a "1.0"-style (non "xx.xx") version broke CTM
+    # install on real hardware (error C2-17052-5), so this must be a hard
+    # error, not just a warning.
     edition = make_edition(tmp_path / "edition")
     config = json.loads((edition / "config.json").read_text())
     config["version"] = "1.0"
     (edition / "config.json").write_text(json.dumps(config))
     report = validate_edition(edition)
-    assert report.is_valid
-    assert any("version" in i.message for i in report.warnings)
+    assert not report.is_valid
+    assert any("version" in i.message for i in report.errors)
+
+
+def test_good_version_format_passes(tmp_path):
+    edition = make_edition(tmp_path / "edition")
+    config = json.loads((edition / "config.json").read_text())
+    config["version"] = "01.00"
+    (edition / "config.json").write_text(json.dumps(config))
+    report = validate_edition(edition)
+    assert report.is_valid, report

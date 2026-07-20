@@ -248,9 +248,15 @@ def validate_edition(edition_path: Path) -> ValidationReport:
                 report.error(f"config.json is missing required key: '{key}'")
         version = config.get("version")
         if version is not None and not _looks_like_version(str(version)):
-            report.warning(
-                f"config.json 'version' ({version!r}) should look like 'xx.xx' "
-                "(the on-device XML parser rejects other formats)"
+            # Documented in a real, installed theme.xml's own inline comment
+            # ("must be xx.xx format or else PSV XML parser will fail" --
+            # see docs/compatibility.md) and matches a real-world install
+            # failure (CTM error C2-17052-5) traced back to a "1.0"-style
+            # m_contentVer. Blocks the build rather than just warning.
+            report.error(
+                f"config.json 'version' ({version!r}) must look like 'xx.xx' "
+                "(e.g. '01.00') -- the on-device XML parser rejects other "
+                "formats and CTM will fail to install the theme"
             )
 
     manifest_path = edition_path / "manifest.json"
