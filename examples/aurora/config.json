@@ -1,0 +1,9 @@
+{
+  "name": "Limare Aurora",
+  "version": "01.00",
+  "author": "limare-theme-engine",
+  "description": "Zero-config example: a teal/gold gradient theme built from nothing but assets/ + config.json, with roles auto-detected by filename.",
+  "wave_type": 6,
+  "date_layout": 0,
+  "font_shadow": true
+}

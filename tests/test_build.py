@@ -37,6 +37,19 @@ def test_build_edition_skip_optimize(valid_edition, tmp_path):
     assert result.output_zip.is_file()
 
 
+def test_build_edition_works_with_zero_config_edition(zero_config_edition, tmp_path):
+    # No manifest.json, no palette.json, no preview.png -- roles come purely
+    # from filename auto-detection and colours fall back to defaults.
+    output_dir = tmp_path / "output"
+    result = build_edition(zero_config_edition, output_dir)
+
+    assert result.output_zip.is_file()
+    with zipfile.ZipFile(result.output_zip) as zf:
+        names = set(zf.namelist())
+        assert "theme.xml" in names
+        assert "home_background.png" in names
+
+
 def test_build_edition_theme_name_is_sanitised(tmp_path):
     import json
 

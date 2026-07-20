@@ -17,12 +17,29 @@ def test_missing_edition_dir(tmp_path):
     assert not report.is_valid
 
 
-def test_missing_required_file(tmp_path):
+def test_missing_config_json_is_an_error(tmp_path):
+    edition = make_edition(tmp_path / "edition")
+    (edition / "config.json").unlink()
+    report = validate_edition(edition)
+    assert not report.is_valid
+    assert any("config.json" in i.message for i in report.errors)
+
+
+def test_missing_palette_json_falls_back_to_defaults(tmp_path):
+    # palette.json is optional in v2 -- an edition without one still
+    # produces a fully valid theme.xml, using DEFAULT_COLORS.
     edition = make_edition(tmp_path / "edition")
     (edition / "palette.json").unlink()
     report = validate_edition(edition)
-    assert not report.is_valid
-    assert any("palette.json" in i.message for i in report.errors)
+    assert report.is_valid, report
+
+
+def test_missing_preview_png_warns_but_is_not_an_error(tmp_path):
+    edition = make_edition(tmp_path / "edition")
+    (edition / "preview.png").unlink()
+    report = validate_edition(edition)
+    assert report.is_valid, report
+    assert any("preview.png" in i.message for i in report.warnings)
 
 
 def test_missing_config_key(tmp_path):

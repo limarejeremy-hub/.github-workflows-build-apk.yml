@@ -10,7 +10,8 @@ import click
 
 from . import __version__
 from .build import BuildError, build_edition
-from .validate import validate_edition
+from .discovery import ROLE_ALIASES
+from .validate import REQUIRED_ROLES, validate_edition
 
 _CONFIG_TEMPLATE = {
     "name": "My Theme",
@@ -20,33 +21,6 @@ _CONFIG_TEMPLATE = {
     "wave_type": 0,
     "date_layout": 0,
     "font_shadow": True,
-}
-
-_MANIFEST_TEMPLATE = {
-    "files": [
-        {"path": "assets/home_background.png", "role": "home_background"},
-        {"path": "assets/home_background_thumb.png", "role": "home_background_thumbnail"},
-        {"path": "assets/start_screen.png", "role": "start_screen"},
-        {"path": "assets/notice_icon.png", "role": "notice_icon"},
-        {"path": "assets/preview_home.png", "role": "preview_home"},
-        {"path": "assets/preview_start.png", "role": "preview_start"},
-        {"path": "assets/preview_package.png", "role": "preview_package"},
-    ]
-}
-
-_PALETTE_TEMPLATE = {
-    "colors": {
-        "font": "#FFFFFF",
-        "font_shadow": "#000000",
-        "bar": "#FF1A1A1A",
-        "indicator": "#FFFFFFFF",
-        "notice_font": "#FFFFFFFF",
-        "notice_glow": "#FFFFFF",
-        "date": "#FFFFFF",
-        "notify_bg": "#64FFFFFF",
-        "notify_border": "#20FFFFFF",
-        "notify_font": "#FFFFFF",
-    }
 }
 
 
@@ -87,13 +61,43 @@ def validate(edition_path: Path) -> None:
 
 
 @main.command()
+@click.argument("edition_path", type=click.Path(path_type=Path))
+def scan(edition_path: Path) -> None:
+    """Show which file fills each CTM role for EDITION_PATH, without building."""
+    edition_path = Path(edition_path)
+    manifest_path = edition_path / "manifest.json"
+    mode = "explicit manifest.json" if manifest_path.is_file() else "auto-detected from assets/"
+    click.echo(f"Role resolution for {edition_path} ({mode}):")
+
+    report = validate_edition(edition_path)
+    if report.files_by_role:
+        for role in sorted(report.files_by_role):
+            click.echo(f"  {role:28s} -> {report.files_by_role[role]['path']}")
+    else:
+        click.echo("  (no roles resolved)")
+
+    for issue in report.issues:
+        color = "red" if issue.level == "error" else "yellow"
+        click.secho(f"[{issue.level.upper()}] {issue.message}", fg=color, err=True)
+
+    if not report.is_valid:
+        raise SystemExit(1)
+
+
+@main.command()
 @click.argument("name")
 @click.option(
     "-d", "--dest", "dest_dir", type=click.Path(path_type=Path), default=None,
     help="Directory to scaffold into (defaults to ./<name>).",
 )
 def init(name: str, dest_dir: Path | None) -> None:
-    """Scaffold a new, empty edition named NAME."""
+    """Scaffold a new edition named NAME (config.json + assets/ only).
+
+    No manifest.json or palette.json is created: drop PNGs into assets/
+    using the naming conventions below and limare-theme will detect their
+    roles automatically. Both files remain fully supported if you want
+    explicit control instead -- see docs/creating-an-edition.md.
+    """
     target = dest_dir or Path(name)
     if target.exists() and any(target.iterdir()):
         click.secho(f"Refusing to init into non-empty directory: {target}", fg="red", err=True)
@@ -103,21 +107,21 @@ def init(name: str, dest_dir: Path | None) -> None:
 
     config = {**_CONFIG_TEMPLATE, "name": name}
     (target / "config.json").write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
-    (target / "manifest.json").write_text(
-        json.dumps(_MANIFEST_TEMPLATE, indent=2) + "\n", encoding="utf-8"
-    )
-    (target / "palette.json").write_text(
-        json.dumps(_PALETTE_TEMPLATE, indent=2) + "\n", encoding="utf-8"
-    )
 
     click.secho(f"Scaffolded new edition at {target}", fg="green")
     click.echo(
-        "Next steps:\n"
-        f"  1. Add your own PNG assets under {target / 'assets'}\n"
-        f"  2. Add a {target / 'preview.png'}\n"
-        f"  3. Edit config.json, manifest.json and palette.json to match\n"
-        f"  4. Run: limare-theme validate {target}\n"
-        f"  5. Run: limare-theme build {target}"
+        f"\nAdd these PNGs to {target / 'assets'} (filenames matter, roles are automatic):\n"
+    )
+    for role in REQUIRED_ROLES:
+        click.echo(f"  {ROLE_ALIASES[role][0]:28s} (role: {role})")
+    click.echo(
+        f"\nOptionally also add {target / 'preview.png'} (repo listing thumbnail), "
+        "a palette.json for custom colours, or icon_<name>.png overrides "
+        "(see docs/assets.md).\n"
+        f"Then run:\n"
+        f"  limare-theme scan {target}\n"
+        f"  limare-theme validate {target}\n"
+        f"  limare-theme build {target}"
     )
 
 

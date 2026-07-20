@@ -57,7 +57,8 @@ def build_edition(
         raise BuildError(f"Edition failed validation:\n{details}")
 
     config = json.loads((edition_path / "config.json").read_text(encoding="utf-8"))
-    palette = Palette.from_file(edition_path / "palette.json")
+    palette_path = edition_path / "palette.json"
+    palette = Palette.from_file(palette_path) if palette_path.is_file() else Palette({})
     files_by_role = report.files_by_role
 
     theme_xml = render_theme_xml(config, palette, files_by_role, template_dir=template_dir)

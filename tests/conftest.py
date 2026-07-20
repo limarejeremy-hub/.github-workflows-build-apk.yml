@@ -69,6 +69,20 @@ def make_edition(root: Path, *, manifest_files=None) -> Path:
     return root
 
 
+def make_zero_config_edition(root: Path) -> Path:
+    """A v2-style edition: only config.json + assets/, no manifest/palette/preview."""
+    root.mkdir(parents=True, exist_ok=True)
+    (root / "config.json").write_text(json.dumps(CONFIG), encoding="utf-8")
+    for entry in MANIFEST_FILES:
+        _write_png(root / entry["path"], ROLE_SIZES[entry["role"]])
+    return root
+
+
 @pytest.fixture
 def valid_edition(tmp_path: Path) -> Path:
     return make_edition(tmp_path / "edition")
+
+
+@pytest.fixture
+def zero_config_edition(tmp_path: Path) -> Path:
+    return make_zero_config_edition(tmp_path / "edition")

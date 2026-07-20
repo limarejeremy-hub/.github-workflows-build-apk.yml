@@ -1,6 +1,9 @@
 # Creating an edition
 
-An **edition** is a folder you fully control. Scaffold one with:
+An **edition** is a folder you fully control. Since v2, the only things it
+strictly needs are `config.json` and an `assets/` directory — asset roles
+are auto-detected from filename conventions, no manifest required. Scaffold
+one with:
 
 ```bash
 limare-theme init "My Theme"
@@ -11,14 +14,20 @@ This creates:
 ```
 My Theme/
 ├── assets/
-├── config.json
-├── manifest.json
-└── palette.json
+└── config.json
 ```
 
-You still need to add a `preview.png` and your own artwork under `assets/`.
+Add your artwork to `assets/` using the filenames below, then:
+
+```bash
+limare-theme scan "My Theme"      # preview which file fills which role
+limare-theme validate "My Theme"  # full validation report
+limare-theme build "My Theme"     # -> output/My_Theme.zip
+```
 
 ## config.json
+
+The one file every edition must have.
 
 | Key | Type | Required | Notes |
 |---|---|---|---|
@@ -30,40 +39,62 @@ You still need to add a `preview.png` and your own artwork under `assets/`.
 | `date_layout` | int | no | Lock screen date layout id (default `0`). |
 | `font_shadow` | bool | no | Whether home-screen text gets a drop shadow (default `true`). |
 
-## manifest.json
+## assets/ — auto-detected roles
 
-Declares every file you're supplying and the CTM **role** it fills:
+Drop PNGs into `assets/` using these filenames and `limare-theme` maps
+them to CTM roles automatically — no other file needed. The seven roles
+below are required; see [Assets](assets.md) for optional roles (icons,
+background music) and the full alias list.
+
+| Filename | Role |
+|---|---|
+| `home_background.png` | `home_background` |
+| `home_background_thumb.png` | `home_background_thumbnail` |
+| `start_screen.png` | `start_screen` |
+| `notice_icon.png` | `notice_icon` |
+| `preview_home.png` | `preview_home` |
+| `preview_start.png` | `preview_start` |
+| `preview_package.png` | `preview_package` |
+
+Run `limare-theme scan "My Theme"` any time to see exactly which file was
+matched to which role, and to catch typos (an unrecognized `.png` in
+`assets/` produces a warning instead of silently doing nothing).
+
+Optionally, also add a `preview.png` at the edition root (used for repo
+listings, not by CTM itself — recommended but not required).
+
+## manifest.json (optional, explicit override)
+
+Skip this file entirely for the default zero-config workflow above. Write
+one only when you need to:
+
+- use filenames that don't match the auto-detected conventions,
+- enforce a specific pixel size for a given file, or
+- add optional roles like icon overrides (`icon_music`, ...) or `bgm`.
+
+When present, `manifest.json` fully overrides auto-detection:
 
 ```json
 {
   "files": [
-    {"path": "assets/home_background.png", "role": "home_background"},
-    {"path": "assets/home_background_thumb.png", "role": "home_background_thumbnail"},
-    {"path": "assets/start_screen.png", "role": "start_screen"},
-    {"path": "assets/notice_icon.png", "role": "notice_icon"},
-    {"path": "assets/preview_home.png", "role": "preview_home"},
-    {"path": "assets/preview_start.png", "role": "preview_start"},
-    {"path": "assets/preview_package.png", "role": "preview_package"}
+    {"path": "assets/bg.png", "role": "home_background", "width": 960, "height": 544},
+    {"path": "assets/icon_music.png", "role": "icon_music", "required": false}
   ]
 }
 ```
 
-Each entry may optionally set:
+Each entry may set:
 
-- `width` / `height` — have the validator enforce an exact pixel size for
-  that file (must supply both, or neither).
+- `width` / `height` — enforce an exact pixel size for that file (must
+  supply both, or neither).
 - `required` (default `true`) — set to `false` to declare a role without
-  supplying the file yet (e.g. an icon override you haven't drawn). A
-  missing optional file is skipped silently and simply won't appear in
-  the generated `theme.xml`; if you do supply the file, it's still fully
-  validated. Note this can't be used to opt out of the seven innately
-  required CTM roles (`home_background`, `start_screen`, ...) — those are
-  required by the format itself, not by this flag.
+  supplying the file yet. A missing optional file is skipped silently and
+  won't appear in the generated `theme.xml`; if you do supply it, it's
+  still fully validated. This can't be used to opt out of the seven
+  innately required CTM roles — those are required by the format itself,
+  not by this flag.
 
-See [Assets](assets.md) for the full role list, defaults, and which
-dimensions are actually sourced vs. left up to you.
-
-## palette.json
+## palette.json (optional)
 
 Semantic colour names, as `#RRGGBB` or `#AARRGGBB`:
 
@@ -77,9 +108,9 @@ Semantic colour names, as `#RRGGBB` or `#AARRGGBB`:
 }
 ```
 
-Any key you omit falls back to a neutral default (see
-`limare_theme_engine.palette.DEFAULT_COLORS`) so a minimal palette still
-produces a valid `theme.xml`.
+Skip this file to use `limare_theme_engine.palette.DEFAULT_COLORS`
+entirely, or supply just the keys you want to override — anything you omit
+falls back to the default.
 
 ## Validating
 
@@ -89,8 +120,8 @@ limare-theme validate "My Theme"
 
 Fix every `[ERROR]` line before building — `limare-theme build` refuses to
 run on an edition that fails validation. `[WARNING]` lines (e.g. an
-unconventional `version` string) don't block the build but are worth a
-look.
+unconventional `version` string, or a missing `preview.png`) don't block
+the build but are worth a look.
 
 ## Next
 

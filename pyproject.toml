@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "limare-theme-engine"
-version = "0.1.0"
+version = "0.2.0"
 description = "Build PS Vita Custom Themes Manager (CTM) themes from user-supplied assets."
 readme = "README.md"
 license = { text = "MIT" }

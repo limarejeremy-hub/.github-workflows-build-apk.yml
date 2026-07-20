@@ -1,10 +1,14 @@
 """Validation of an *edition* directory before it is built into a theme.
 
-An edition is a user-supplied folder containing ``config.json``,
-``manifest.json``, ``palette.json``, a ``preview.png`` and an ``assets/``
-directory. This module never invents or generates image content -- it only
-checks that what the user provided is complete, well-formed and matches the
-dimensions either declared in the edition's own ``manifest.json`` or, for a
+The only files an edition strictly needs are ``config.json`` and an
+``assets/`` directory: asset roles are auto-detected from filename
+conventions by :mod:`discovery` (``home_background.png``, ``start_screen.png``,
+...). ``manifest.json`` (explicit role mapping), ``palette.json`` (custom
+colours) and ``preview.png`` (repo listing thumbnail) are all optional --
+when present they're validated and used as documented; when absent, sane
+defaults apply instead of erroring. This module never invents or generates
+image content -- it only checks that what the user provided is complete,
+well-formed and matches the dimensions either declared explicitly or, for a
 small set of roles where the PS Vita's CTM format is well documented, the
 engine's sourced defaults (see ``ROLE_DEFAULTS`` below).
 """
@@ -18,7 +22,10 @@ from typing import Any
 
 from PIL import Image, UnidentifiedImageError
 
-REQUIRED_EDITION_FILES = ("config.json", "manifest.json", "palette.json", "preview.png")
+from .discovery import DiscoveryError, discover_manifest
+from .palette import Palette, PaletteError
+
+REQUIRED_EDITION_FILES = ("config.json",)
 
 REQUIRED_CONFIG_KEYS = ("name", "version", "author", "description")
 
@@ -140,30 +147,37 @@ def _check_png(path: Path, report: ValidationReport, *, context: str) -> tuple[i
 
 
 def validate_manifest_files(
-    manifest: dict[str, Any], edition_path: Path, report: ValidationReport
+    manifest: dict[str, Any],
+    edition_path: Path,
+    report: ValidationReport,
+    *,
+    source: str = "manifest.json",
 ) -> dict[str, dict[str, Any]]:
-    """Validate each file entry declared in manifest.json.
+    """Validate each file entry declared in ``manifest`` (explicit or auto-detected).
 
-    Returns a mapping of role -> resolved file entry (with the edition-root
-    relative path) for use by the build/xml stages.
+    ``source`` only affects wording in error/warning messages, so
+    auto-detected editions (no manifest.json on disk) don't get told to fix
+    a file that doesn't exist. Returns a mapping of role -> resolved file
+    entry (with the edition-root relative path) for use by the build/xml
+    stages.
     """
     entries = manifest.get("files")
     if not isinstance(entries, list) or not entries:
-        report.error("manifest.json must contain a non-empty 'files' list")
+        report.error(f"{source} must contain a non-empty 'files' list")
         return {}
 
     by_role: dict[str, dict[str, Any]] = {}
     for i, entry in enumerate(entries):
         if not isinstance(entry, dict):
-            report.error(f"manifest.json files[{i}] must be an object")
+            report.error(f"{source} files[{i}] must be an object")
             continue
         rel_path = entry.get("path")
         role = entry.get("role")
         if not rel_path or not isinstance(rel_path, str):
-            report.error(f"manifest.json files[{i}] is missing a string 'path'")
+            report.error(f"{source} files[{i}] is missing a string 'path'")
             continue
         if not role or not isinstance(role, str):
-            report.error(f"manifest.json files[{i}] ({rel_path}) is missing a string 'role'")
+            report.error(f"{source} files[{i}] ({rel_path}) is missing a string 'role'")
             continue
 
         asset_path = edition_path / rel_path
@@ -181,7 +195,7 @@ def validate_manifest_files(
         if "width" in entry or "height" in entry:
             if "width" not in entry or "height" not in entry:
                 report.error(
-                    f"manifest.json files[{i}] ({rel_path}) must set both "
+                    f"{source} files[{i}] ({rel_path}) must set both "
                     "'width' and 'height', or neither"
                 )
             else:
@@ -196,12 +210,20 @@ def validate_manifest_files(
             )
 
         if role in by_role:
-            report.error(f"manifest.json declares role '{role}' more than once")
+            report.error(f"{source} declares role '{role}' more than once")
         by_role[role] = {**entry, "path": rel_path, "required": required}
 
     for role in REQUIRED_ROLES:
-        if role not in by_role:
+        if role in by_role:
+            continue
+        if source == "manifest.json":
             report.error(f"manifest.json is missing required role: '{role}'")
+        else:
+            report.error(
+                f"Missing required asset for role '{role}': no file matching a "
+                "known naming convention was found in assets/ (see docs/assets.md), "
+                "and there is no manifest.json to declare it explicitly"
+            )
 
     return by_role
 
@@ -231,14 +253,25 @@ def validate_edition(edition_path: Path) -> ValidationReport:
                 "(the on-device XML parser rejects other formats)"
             )
 
-    manifest = _load_json(edition_path / "manifest.json", report)
-    if manifest is not None:
-        report.files_by_role = validate_manifest_files(manifest, edition_path, report)
+    manifest_path = edition_path / "manifest.json"
+    if manifest_path.is_file():
+        manifest = _load_json(manifest_path, report)
+        if manifest is not None:
+            report.files_by_role = validate_manifest_files(manifest, edition_path, report)
+    else:
+        try:
+            manifest, discovery_warnings = discover_manifest(edition_path)
+        except DiscoveryError as exc:
+            report.error(str(exc))
+        else:
+            for message in discovery_warnings:
+                report.warning(message)
+            report.files_by_role = validate_manifest_files(
+                manifest, edition_path, report, source="assets/ (auto-detected)"
+            )
 
     palette_path = edition_path / "palette.json"
     if palette_path.is_file():
-        from .palette import Palette, PaletteError
-
         try:
             Palette.from_file(palette_path)
         except PaletteError as exc:
@@ -247,6 +280,11 @@ def validate_edition(edition_path: Path) -> ValidationReport:
     preview_path = edition_path / "preview.png"
     if preview_path.is_file():
         _check_png(preview_path, report, context="preview.png")
+    else:
+        report.warning(
+            "No preview.png at the edition root -- recommended for repository "
+            "listings, though not required to build a theme."
+        )
 
     assets_dir = edition_path / "assets"
     if not assets_dir.is_dir():
